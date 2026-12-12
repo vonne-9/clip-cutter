@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Clip Cutter</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}
+:root{--hl:#fbe77a;--hl-strong:#f5d33f;--ink:#1f1f1c;--muted:#6b6b66;--line:#e4e2dc;--bg:#fafaf7}
+html,body{margin:0;height:100%}
+body{font:16px/1.6 -apple-system,system-ui,sans-serif;color:var(--ink);background:#fff}
+button{font:inherit;font-size:14px;padding:.4rem .85rem;border:1px solid #c9c7c0;border-radius:7px;background:#fff;cursor:pointer;color:var(--ink)}
+button:hover{background:#f4f3ef}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.primary:hover{background:#3a3a36}
+button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.hl.on{background:var(--hl-strong);color:var(--ink);border-color:#c9a800}
+button:disabled{opacity:.45;cursor:default}
+.hidden{display:none!important}
+
+/* home */
+#home{max-width:760px;margin:0 auto;padding:3rem 1.5rem}
+#home h1{font-size:1.8rem;margin:0 0 .3rem;letter-spacing:-.01em}
+#home .lead{color:var(--muted);margin:0 0 2rem}
+#drop{border:2px dashed #c9c7c0;border-radius:14px;padding:3rem 1.5rem;text-align:center;background:var(--bg);transition:.15s}
+#drop.over{border-color:#c9a800;background:#fff9dc}
+#drop b{display:block;font-size:1.15rem;margin-bottom:.3rem}
+#drop .muted{color:var(--muted);font-size:14px;margin:.2rem 0 1rem}
+#upl{margin-top:1rem;display:none}
+.pbar{height:8px;background:#ebe9e3;border-radius:4px;overflow:hidden}
+.pbar>div{height:100%;width:0;background:var(--hl-strong);transition:width .3s}
+h2{font-size:1rem;margin:2.5rem 0 .6rem}
+.proj{display:flex;align-items:center;gap:1rem;padding:.75rem .9rem;border:1px solid var(--line);border-radius:10px;margin-bottom:.5rem;cursor:pointer}
+.proj:hover{background:var(--bg)}
+.proj .n{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proj .s{color:var(--muted);font-size:13px;white-space:nowrap}
+.proj .x{border:none;background:none;color:#aaa;padding:.2rem .4rem}
+.proj .x:hover{color:#b00;background:none}
+.empty{color:var(--muted);font-size:14px}
+
+/* processing */
+#proc{max-width:560px;margin:0 auto;padding:6rem 1.5rem;text-align:center}
+#proc h2{font-size:1.3rem;margin:0 0 .4rem}
+#proc .muted{color:var(--muted);margin:.6rem 0 0;font-size:14px}
+
+/* editor */
+#editor{display:grid;grid-template-columns:1fr 370px;height:100vh}
+#editor main{overflow:auto;padding:0 2rem 6rem}
+.top{position:sticky;top:0;background:#fff;z-index:3;padding:1rem 0 .6rem;border-bottom:1px solid #eee;margin-bottom:1rem}
+.top .row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.top h1{font-size:1.15rem;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.help{color:var(--muted);font-size:13px;margin:.5rem 0 .6rem}
+#doc p{margin:.2rem 0}
+.ts{color:#999;font:12px ui-monospace,monospace;margin-right:.5rem;cursor:pointer;user-select:none}
+.ts:hover{color:#06c}
+.w{cursor:pointer}
+.w.f{color:#8a8a8a;font-style:italic}
+.w.h{background:var(--hl)}
+.w.play{outline:2px solid #06c;border-radius:2px}
+aside{border-left:1px solid #ddd;background:var(--bg);display:flex;flex-direction:column;height:100vh;min-height:0}
+.sum{padding:1rem 1.2rem;border-bottom:1px solid #ddd}
+.lbl{font-size:13px;color:var(--muted)}
+.big{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.target{display:flex;gap:.4rem;align-items:center;font-size:13px;color:var(--muted);margin:.3rem 0}
+.target input{width:3.2em;font:inherit;padding:.1rem .3rem;border:1px solid #ccc;border-radius:5px}
+.bar{height:8px;background:#e5e5e5;border-radius:4px;position:relative;margin:.5rem 0 .3rem}
+.bar .fill{height:100%;border-radius:4px;background:var(--hl-strong)}
+.bar .zone{position:absolute;top:-3px;bottom:-3px;border-left:2px solid #2a8a3e;border-right:2px solid #2a8a3e;background:rgba(42,138,62,.12)}
+audio{width:100%;margin-top:.6rem}
+#playmsg{min-height:1.3em}
+.list{overflow:auto;flex:1;min-height:0}
+.clip{padding:.5rem 1.2rem;border-bottom:1px solid #eee;cursor:pointer;font-size:13px}
+.clip:hover{background:#f0f0ea}
+.clip.now{background:#fff6c7;box-shadow:inset 4px 0 var(--hl-strong)}
+.clip b{font-variant-numeric:tabular-nums}
+.clip .t{color:#444;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.foot{padding:.8rem 1.2rem;border-top:1px solid #ddd;display:flex;gap:.45rem;flex-wrap:wrap}
+.foot .sep{flex-basis:100%;height:0}
+#toast{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.6rem 1rem;border-radius:8px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.2);z-index:9}
+#toast a{color:var(--hl)}
+</style></head>
+<body>
+
+<!-- HOME -->
+<section id="home">
+  <h1>Clip Cutter</h1>
+  <p class="lead">Drop in an interview or any recording. You'll get a timestamped transcript, highlight the lines you want, and export them as one audio or video file. Everything stays on this Mac.</p>
+  <div id="drop">
+    <b>Drop an audio or video file here</b>
+    <div class="muted">MP3, M4A, WAV, MP4, MOV and most other formats</div>
+    <button class="primary" id="pickBtn">Choose a file</button>
+    <input type="file" id="pick" accept="audio/*,video/*" hidden>
+    <div id="upl"><div class="lbl" id="uplMsg">Uploading…</div><div class="pbar"><div id="uplBar"></div></div></div>
+  </div>
+  <h2>Your projects</h2>
+  <div id="projects"><div class="empty">Loading…</div></div>
+</section>
+
+<!-- PROCESSING -->
+<section id="proc" class="hidden">
+  <h2 id="procName"></h2>
+  <div class="lbl" id="procStage">Starting…</div>
+  <div class="pbar" style="margin-top:.8rem"><div id="procBar"></div></div>
+  <p class="muted" id="procHint">You can leave this page open. A 30-minute recording usually takes 1–3 minutes.</p>
+  <p><button id="procBack">← Back to projects</button> <button id="procRetry" class="primary hidden">Try again</button></p>
+</section>
+
+<!-- EDITOR -->
+<section id="editor" class="hidden">
+  <main>
+    <div class="top">
+      <div class="row">
+        <button id="back" title="Back to projects">←</button>
+        <h1 id="title"></h1>
+      </div>
+      <div class="row" style="margin-top:.5rem">
+        <button id="tHl" class="hl on">Highlight</button>
+        <button id="tEr">Erase</button>
+        <button id="undo">Undo</button>
+      </div>
+      <div class="help"><b>Drag</b> across text to highlight or erase it. <b>Click a word</b> or a clip to play the cut from there. Click a grey timestamp to hear the full, uncut recording. Your highlights save automatically.</div>
+    </div>
+    <div id="doc"></div>
+  </main>
+  <aside>
+    <div class="sum">
+      <div class="lbl">Cut length</div>
+      <div class="big" id="total">0:00</div>
+      <div class="target">Target <input id="tmin" type="number" min="0" step="0.5"> – <input id="tmax" type="number" min="0" step="0.5"> min</div>
+      <div class="bar"><div class="zone" id="zone"></div><div class="fill" id="fill"></div></div>
+      <div class="lbl" id="msg"></div>
+      <audio id="aud" controls preload="auto"></audio>
+      <div class="lbl" id="playmsg"></div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="foot">
+      <button id="playAll" class="primary">▶ Play the cut</button>
+      <button id="clear">Clear all</button>
+      <button id="cutF" title="Un-highlight every um, uh, hmm inside your clips. You can undo this.">Cut fillers</button>
+      <div class="sep"></div>
+      <button id="expAudio">Export audio (.m4a)</button>
+      <button id="expWav">WAV</button>
+      <button id="expVideo" class="hidden">Export video (.mp4)</button>
+      <div class="sep"></div>
+      <button id="csv">Cut list (CSV)</button>
+      <button id="txt">Script (text)</button>
+      <button id="srt">Full transcript (.srt)</button>
+      <button id="retx" title="Transcribe again, writing out um/uh. Your highlights are kept.">Re-transcribe with fillers</button>
+      <button id="imp">Import CSV</button><input type="file" id="impf" accept=".csv,text/csv" hidden>
+    </div>
+  </aside>
+</section>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=s=>{s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
+const fine=s=>{const m=Math.floor(s/60),x=(s-m*60).toFixed(2);return String(m).padStart(2,"0")+":"+x.padStart(5,"0")};
+const api=async(url,opts)=>{const r=await fetch(url,opts);const j=await r.json();if(!r.ok)throw new Error(j.error||r.statusText);return j};
+const post=(url,body)=>api(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+let toastT;function toast(html,ms=4000){const t=$("toast");t.innerHTML=html;t.classList.remove("hidden");clearTimeout(toastT);if(ms)toastT=setTimeout(()=>t.classList.add("hidden"),ms)}
+function show(v){["home","proc","editor"].forEach(x=>$(x).classList.toggle("hidden",x!==v))}
+
+/* ---------- routing ---------- */
+function route(){const m=location.hash.match(/^#p=([\w-]+)/);m?openProject(m[1]):openHome()}
+window.addEventListener("hashchange",route);
+
+/* ---------- home ---------- */
+let pollT;
+async function openHome(){clearTimeout(pollT);stopAudio();show("home");document.title="Clip Cutter";
+  const list=$("projects");
+  try{const ps=await api("/api/projects");
+    if(!ps.length){list.innerHTML='<div class="empty">No projects yet. Drop a file above to start.</div>';return}
+    list.innerHTML="";
+    ps.forEach(p=>{const d=document.createElement("div");d.className="proj";
+      const st=p.status==="ready"?(p.duration?fmt(p.duration):"")+(p.has_video?" · video":" · audio"):p.status==="failed"?"Failed":"Transcribing…";
+      d.innerHTML=`<div class="n"></div><div class="s">${st} · ${new Date(p.created*1000).toLocaleDateString()}</div><button class="x" title="Delete project">✕</button>`;
+      d.querySelector(".n").textContent=p.name;
+      d.onclick=e=>{if(e.target.closest(".x"))return;location.hash="p="+p.id};
+      d.querySelector(".x").onclick=async()=>{if(confirm(`Delete “${p.name}” and its transcript? This can't be undone.`)){await post(`/api/project/${p.id}/delete`,{});openHome()}};
+      list.appendChild(d)})
+  }catch(e){list.innerHTML='<div class="empty">Couldn\'t load projects: '+e.message+'</div>'}}
+const drop=$("drop");
+["dragenter","dragover"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(!$("home").classList.contains("hidden"))drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==="drop"||e.target===drop)drop.classList.remove("over")}));
+document.addEventListener("drop",e=>{if($("home").classList.contains("hidden"))return;const f=e.dataTransfer.files[0];if(f)upload(f)});
+$("pickBtn").onclick=()=>$("pick").click();
+$("pick").onchange=e=>{const f=e.target.files[0];if(f)upload(f);e.target.value=""};
+function upload(f){
+  if(!/^(audio|video)\//.test(f.type)&&!/\.(mp3|m4a|wav|aac|flac|ogg|opus|mp4|mov|m4v|mkv|webm|avi)$/i.test(f.name)){toast("That doesn't look like an audio or video file.");return}
+  $("upl").style.display="block";$("uplMsg").textContent=`Uploading ${f.name}…`;$("uplBar").style.width="0";
+  const x=new XMLHttpRequest();x.open("POST","/api/upload");x.setRequestHeader("X-Filename",encodeURIComponent(f.name));
+  x.upload.onprogress=e=>{if(e.lengthComputable)$("uplBar").style.width=(e.loaded/e.total*100)+"%"};
+  x.onload=()=>{$("upl").style.display="none";try{const j=JSON.parse(x.responseText);if(x.status!==200)throw new Error(j.error);location.hash="p="+j.id}catch(e){toast("Upload failed: "+e.message)}};
+  x.onerror=()=>{$("upl").style.display="none";toast("Upload failed. Is Clip Cutter still running?")};
+  x.send(f)}
+
+/* ---------- project ---------- */
+let P=null;
+async function openProject(id){clearTimeout(pollT);
+  let j;try{j=await api("/api/project/"+id)}catch(e){toast("Couldn't open that project.");location.hash="";return}
+  if(j.meta.status==="ready"&&j.transcript)return startEditor(j);
+  stopAudio();show("proc");$("procName").textContent=j.meta.name;document.title=j.meta.name+" · Clip Cutter";
+  const failed=j.meta.status==="failed"||(j.job&&j.job.error);$("procRetry").classList.toggle("hidden",!failed);
+  $("procRetry").onclick=async()=>{await post(`/api/project/${id}/retry`,{});openProject(id)};
+  if(failed){$("procStage").textContent="Transcription failed: "+(j.meta.error||j.job.error);$("procBar").style.width="0";$("procHint").textContent="Try again, or try another file.";return}
+  $("procHint").textContent="You can leave this page open. A 30-minute recording usually takes 1–3 minutes.";
+  const job=j.job||{stage:"Queued",progress:0};
+  $("procStage").textContent=job.stage+(job.stage==="Transcribing"?` · ${Math.round(job.progress*100)}%`:"");
+  $("procBar").style.width=(job.progress*100)+"%";
+  pollT=setTimeout(()=>openProject(id),1000)}
+$("procBack").onclick=()=>{location.hash=""};
+
+/* ---------- editor ---------- */
+let W=[],spans=[],sel=new Set(),mode="hl",history=[],saveT,cutMode=false,cur=-1,raf=0;
+const aud=$("aud"),pm=$("playmsg"),pa=$("playAll");
+$("retx").onclick=async()=>{if(!confirm("Transcribe this file again so filler words (um, uh) are written out?\n\nYour highlights are kept: they follow the same moments in the audio. A backup of the current transcript and highlights is saved."))return;
+  stopAudio();clearTimeout(saveT);const id=P.id;
+  try{await post(`/api/project/${id}/selection`,{selection:[...sel]});await post(`/api/project/${id}/retranscribe`,{});openProject(id)}
+  catch(e){toast("Couldn't start: "+e.message)}};
+const FILLERS=new Set(["um","umm","uhm","uh","uhh","er","erm","ah","hmm","hm","mm"]);
+function isFiller(t){return FILLERS.has(t.trim().toLowerCase().replace(/[^a-z]/g,""))}
+$("cutF").onclick=()=>{const f=[...sel].filter(i=>W[i].f);if(!f.length)return;
+  const before=clips().reduce((a,c)=>a+c.e-c.s,0);
+  commit(()=>f.forEach(i=>sel.delete(i)));
+  const after=clips().reduce((a,c)=>a+c.e-c.s,0);
+  toast(`Cut ${f.length} filler word${f.length===1?"":"s"} (${(before-after).toFixed(1)} s). Press Undo to bring them back.`)};
+function stopAudio(){if(aud){cancelXf&&cancelXf();aud.pause();cutMode=false;pa.textContent="▶ Play the cut";pm.textContent=""}}
+function startEditor(j){P=j;show("editor");document.title=j.meta.name+" · Clip Cutter";$("title").textContent=j.meta.name;
+  $("expVideo").classList.toggle("hidden",!j.meta.has_video);
+  W=[];j.transcript.segs.forEach((ws,si)=>ws.forEach(w=>W.push({s:w[0],e:w[1],t:w[2],seg:si,f:isFiller(w[2])})));
+  sel=new Set(j.selection||[]);history=[];cutMode=false;cur=-1;
+  const tg=JSON.parse(localStorage.getItem("cc_target_"+j.id)||"null")||defaultTarget(j.meta.duration);
+  $("tmin").value=tg[0];$("tmax").value=tg[1];
+  const doc=$("doc");doc.innerHTML="";spans=[];let k=0;
+  j.transcript.segs.forEach(ws=>{const p=document.createElement("p");const ts=document.createElement("span");ts.className="ts";ts.textContent=fmt(ws[0][0]);ts.onclick=()=>playFrom(ws[0][0]);p.appendChild(ts);
+    ws.forEach(w=>{const sp=document.createElement("span");sp.className=isFiller(w[2])?"w f":"w";sp.dataset.i=k++;sp.textContent=w[2];p.appendChild(sp);spans.push(sp)});doc.appendChild(p)});
+  if(!W.length)doc.innerHTML='<p class="help">No speech was found in this file.</p>';
+  stopAudio();aud.muted=false;aud.src="/media/"+j.id+"/preview.m4a";
+  paint(false)}
+function defaultTarget(d){const m=(d||0)/60;if(m<=4)return[1,2];const lo=Math.max(1,Math.round(m*0.2*2)/2);return[lo,lo+2]}
+[$("tmin"),$("tmax")].forEach(el=>el.oninput=()=>{localStorage.setItem("cc_target_"+P.id,JSON.stringify([+$("tmin").value,+$("tmax").value]));paint(false)});
+function clips(){const out=[];let c=null;const a=[...sel].sort((x,y)=>x-y);
+  for(const i of a){if(c&&i===c.j+1)c.j=i;else{c={i,j:i};out.push(c)}}
+  return out.map(c=>({s:W[c.i].s,e:W[c.j].e,i:c.i,j:c.j,text:W.slice(c.i,c.j+1).map(w=>w.t).join("").trim()}))}
+const PRE=0.06,POST=0.15,FADE=0.015;
+function pclips(){const cs=clips();return cs.map((c,k)=>{const lo=k?cs[k-1].e:0,hi=k+1<cs.length?cs[k+1].s:1e9;
+  return{...c,ws:c.s,we:c.e,s:Math.max(0,c.s-PRE,(lo+c.s)/2),e:Math.min(c.e+POST,(c.e+hi)/2)}})}
+function paint(save=true){spans.forEach((sp,i)=>sp.classList.toggle("h",sel.has(i)));
+  const cs=clips(),tot=cs.reduce((a,c)=>a+c.e-c.s,0);
+  $("total").textContent=fmt(tot);
+  const lo=(+$("tmin").value||0)*60,hi=(+$("tmax").value||0)*60,max=Math.max(hi*1.25,tot,60);
+  $("fill").style.width=Math.min(100,tot/max*100)+"%";
+  $("zone").style.left=(lo/max*100)+"%";$("zone").style.width=(Math.max(0,hi-lo)/max*100)+"%";
+  $("msg").textContent=`${cs.length} clip${cs.length===1?"":"s"} · `+(hi<=0?"":tot<lo?`${fmt(lo-tot)} under target`:tot>hi?`${fmt(tot-hi)} over target`:"within target ✓");
+  const L=$("list");L.innerHTML="";
+  if(!cs.length)L.innerHTML='<div class="clip" style="cursor:default;color:#888">Nothing highlighted yet. Drag across the transcript to add a clip.</div>';
+  cs.forEach((c,n)=>{const d=document.createElement("div");d.className="clip";
+    d.innerHTML=`<b>${n+1}. ${fine(c.s)} → ${fine(c.e)}</b> · ${Math.round(c.e-c.s)}s<div class="t"></div>`;d.querySelector(".t").textContent=c.text;
+    d.onclick=()=>{spans[c.i].scrollIntoView({block:"center",behavior:"smooth"});playCut(c.s-PRE)};L.appendChild(d)});
+  const nf=[...sel].filter(i=>W[i].f).length;$("cutF").textContent=nf?`Cut fillers (${nf})`:"Cut fillers";$("cutF").disabled=!nf;
+  markNow();
+  if(save){clearTimeout(saveT);const id=P.id,s=[...sel];saveT=setTimeout(()=>post(`/api/project/${id}/selection`,{selection:s}).catch(()=>toast("Couldn't save your highlights. Is Clip Cutter still running?")),400)}}
+function commit(fn){history.push(new Set(sel));if(history.length>200)history.shift();fn();paint()}
+let down=null;const doc=$("doc");
+doc.addEventListener("mousedown",e=>{down=[e.clientX,e.clientY]});
+doc.addEventListener("mouseup",e=>{const s=getSelection();const moved=down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>4;
+  if(!moved||!s.rangeCount||s.isCollapsed){const w=e.target.closest&&e.target.closest(".w");if(w&&!moved){s.removeAllRanges();playCut(W[+w.dataset.i].s)}return}
+  const r=s.getRangeAt(0);const hit=spans.filter(sp=>r.intersectsNode(sp)&&sp.textContent.trim());if(!hit.length)return;
+  const a=+hit[0].dataset.i,b=+hit[hit.length-1].dataset.i;
+  commit(()=>{for(let i=a;i<=b;i++)mode==="hl"?sel.add(i):sel.delete(i)});s.removeAllRanges()});
+function setMode(m){mode=m;$("tHl").classList.toggle("on",m==="hl");$("tEr").classList.toggle("on",m==="er")}
+$("tHl").onclick=()=>setMode("hl");$("tEr").onclick=()=>setMode("er");
+$("undo").onclick=()=>{if(history.length){sel=history.pop();paint()}};
+document.addEventListener("keydown",e=>{if($("editor").classList.contains("hidden")||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if((e.metaKey||e.ctrlKey)&&e.key==="z"){e.preventDefault();$("undo").click()}
+  else if(e.key===" "){e.preventDefault();aud.paused?(cutMode?playCut(aud.currentTime):aud.play()):aud.pause()}});
+$("clear").onclick=()=>{if(sel.size&&confirm("Remove all highlights? (You can undo this.)"))commit(()=>{sel=new Set()})};
+$("back").onclick=()=>{location.hash=""};
+
+/* exports */
+function dl(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+const stem=()=>P.meta.name.replace(/\.[^.]+$/,"");
+const q=s=>'"'+s.replace(/"/g,'""')+'"';
+$("csv").onclick=()=>dl(stem()+"_cutlist.csv","clip,in,out,seconds,text\n"+clips().map((c,n)=>[n+1,fine(c.s),fine(c.e),(c.e-c.s).toFixed(1),q(c.text)].join(",")).join("\n"),"text/csv");
+$("txt").onclick=()=>{const cs=clips(),tot=cs.reduce((a,c)=>a+c.e-c.s,0);dl(stem()+"_cut_script.txt",`${P.meta.name} — cut, ${fmt(tot)}\n\n`+cs.map((c,n)=>`[${n+1}] ${fine(c.s)} – ${fine(c.e)}\n${c.text}`).join("\n\n")+"\n","text/plain")};
+$("srt").onclick=()=>{const t=s=>{const ms=Math.round(s*1000),h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),x=Math.floor(ms%60000/1000);return`${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")},${String(ms%1000).padStart(3,"0")}`};
+  dl(stem()+".srt",P.transcript.segs.map((ws,n)=>`${n+1}\n${t(ws[0][0])} --> ${t(ws[ws.length-1][1])}\n${ws.map(w=>w[2]).join("").trim()}\n`).join("\n"),"text/plain")};
+const toSec=v=>{const m=String(v).trim().match(/^(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/);return m?(+(m[1]||0))*3600+(+m[2])*60+(+m[3]):NaN};
+$("imp").onclick=()=>$("impf").click();
+$("impf").onchange=async e=>{const f=e.target.files[0];if(!f)return;const rs=[];
+  for(const l of (await f.text()).split(/\r?\n/).slice(1)){const c=l.split(",");const a=toSec(c[1]),b=toSec(c[2]);if(a<b)rs.push([a,b])}
+  e.target.value="";if(!rs.length){toast("No clips found in that file.");return}
+  commit(()=>{sel=new Set();W.forEach((w,i)=>{const m=(w.s+w.e)/2;if(rs.some(([a,b])=>m>=a-0.01&&m<=b+0.01))sel.add(i)})});toast(`Imported ${rs.length} clips.`)};
+async function exportMedia(kind,btn){const cs=clips();if(!cs.length){toast("Highlight something first.");return}
+  const label=btn.textContent;document.querySelectorAll(".foot button").forEach(b=>b.disabled=true);btn.textContent="Exporting…";
+  toast(kind==="video"?"Exporting video… this can take a minute or two.":"Exporting…",0);
+  try{const j=await post(`/api/project/${P.id}/export`,{clips:cs.map(c=>[c.s,c.e]),kind});
+    const a=document.createElement("a");a.href=j.url;a.download=j.name;a.click();
+    toast(`Exported <b>${j.name}</b>. It's in your Downloads folder.`,6000)}
+  catch(e){toast("Export failed: "+e.message,8000)}
+  finally{document.querySelectorAll(".foot button").forEach(b=>b.disabled=false);btn.textContent=label}}
+$("expAudio").onclick=e=>exportMedia("m4a",e.target);
+$("expWav").onclick=e=>exportMedia("wav",e.target);
+$("expVideo").onclick=e=>exportMedia("video",e.target);
+
+/* playback: follows the CURRENT highlights, so edits while playing are respected */
+let actx=null,gain=null,xf=0;
+function audioGraph(){if(!actx){try{actx=new AudioContext();gain=actx.createGain();actx.createMediaElementSource(aud).connect(gain).connect(actx.destination)}catch(e){actx=null}}
+  if(actx&&actx.state==="suspended")actx.resume()}
+function ramp(to,at=0){if(!gain)return;const g=gain.gain,t0=actx.currentTime+at;g.cancelScheduledValues(0);g.setValueAtTime(g.value,actx.currentTime);
+  if(at>0)g.setValueAtTime(g.value,t0);g.linearRampToValueAtTime(to,t0+FADE)}
+function setGain(v){if(gain){gain.gain.cancelScheduledValues(0);gain.gain.setValueAtTime(v,actx.currentTime)}}
+function cancelXf(){clearTimeout(xf);xf=0}
+/* jump with the same 15 ms fades the export uses: fade out, seek, fade in */
+function jumpTo(t){cancelXf();setGain(0);aud.addEventListener("seeked",()=>ramp(1),{once:true});aud.currentTime=t}
+function seekPlay(t){audioGraph();cancelXf();const go=()=>{if(cutMode){setGain(0);aud.addEventListener("seeked",()=>ramp(1),{once:true})}else setGain(1);aud.currentTime=t;aud.play().catch(e=>pm.textContent="Playback blocked: "+e.message)};aud.readyState>=1?go():aud.addEventListener("loadedmetadata",go,{once:true})}
+function setCut(on){cutMode=on;pa.textContent=on&&!aud.paused?"■ Stop":"▶ Play the cut";if(!on)pm.textContent="";markNow()}
+function where(t){const cs=pclips();const n=cs.findIndex(c=>t>=c.s-0.01&&t<c.e);if(n>=0)return{n,c:cs[n]};const m=cs.findIndex(c=>c.s>t);return m>=0?{n:m,c:cs[m],jump:true}:null}
+function playCut(t){const w=where(t);if(!w){aud.pause();setCut(false);pm.textContent=clips().length?"No highlighted clips after this point.":"Nothing highlighted yet.";return}setCut(true);seekPlay(w.jump?w.c.s:t)}
+function playFrom(t){setCut(false);seekPlay(t);pm.textContent="Playing the full recording (not the cut)"}
+pa.onclick=()=>{if(cutMode&&!aud.paused){aud.pause();setCut(false);return}
+  if(cutMode&&aud.paused&&aud.currentTime>0){playCut(aud.currentTime);return}
+  const cs=pclips();if(!cs.length){pm.textContent="Nothing highlighted yet.";return}playCut(cs[0].s)};
+function markNow(){if(!P)return;const t=aud.currentTime,cs=clips();const n=cutMode?pclips().findIndex(c=>t>=c.s-0.02&&t<=c.e+0.02):-1;
+  document.querySelectorAll(".clip").forEach((d,i)=>d.classList.toggle("now",i===n));if(cutMode&&n>=0)pm.textContent=`Playing the cut · clip ${n+1} of ${cs.length}`}
+function tick(){const t=aud.currentTime;
+  if(cutMode&&!aud.paused&&!xf){const w=where(t);
+    if(!w){aud.pause();setCut(false);pm.textContent="End of the cut."}
+    else if(w.jump)jumpTo(w.c.s);
+    else{const left=w.c.e-t;   // near the end of this piece: fade out exactly at its padded end, then jump
+      if(left<0.08){const r=Math.max(0,left/(aud.playbackRate||1));ramp(0,Math.max(0,r-FADE));
+        xf=setTimeout(()=>{xf=0;if(!cutMode||aud.paused)return;const cs=pclips(),nx=cs.find(c=>c.s>=w.c.e-0.005);
+          if(nx)jumpTo(nx.s);else{aud.pause();setGain(1);setCut(false);pm.textContent="End of the cut."}},r*1000)}}}
+  let lo=0,hi=W.length;while(lo<hi){const m=(lo+hi)>>1;W[m].e>t?hi=m:lo=m+1}const i=lo<W.length?lo:-1;
+  if(i!==cur){if(cur>=0&&spans[cur])spans[cur].classList.remove("play");cur=i;if(i>=0&&spans[i])spans[i].classList.add("play");markNow()}
+  if(!aud.paused)raf=requestAnimationFrame(tick)}
+aud.onplay=()=>{if(cutMode)pa.textContent="■ Stop";cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)};
+aud.onpause=()=>{cancelXf();setGain(1);if(cutMode)pa.textContent="▶ Resume the cut"};
+aud.onseeked=()=>{if(aud.paused)tick()};
+
+route();
+</script>
+</body></html>

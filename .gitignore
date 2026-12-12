@@ -1,0 +1,7 @@
+# Your recordings, transcripts and exports stay on this Mac, never in git
+projects/
+# Python environment made by the launcher on first run
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
